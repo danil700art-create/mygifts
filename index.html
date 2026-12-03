@@ -3,157 +3,393 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GiftsMatrix App</title>
+    <title>GiftsMatrix - Мины</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        :root {
+            --bg-color: #1a1a24;
+            --panel-bg: #23232e;
+            --cell-bg: #2a2a35;
+            --accent: #2481cc;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --gold: #ffd700;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #1a1a24; /* Темный фон */
+            background-color: var(--bg-color);
             color: white;
             margin: 0;
             padding: 15px;
-            padding-bottom: 80px; /* Место для нижнего меню */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
         }
-        /* Шапка с балансом */
+
+        /* Шапка */
         .header {
+            width: 100%;
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 20px;
         }
+        .title { font-size: 20px; font-weight: bold; }
         .balance-box {
-            background: #2a2a35;
-            padding: 8px 15px;
+            background: var(--panel-bg);
+            padding: 8px 16px;
             border-radius: 20px;
+            font-weight: bold;
+            color: var(--gold);
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 6px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
         }
-        .balance-box img {
-            width: 20px; /* Звездочка */
+
+        /* Панель настроек */
+        .controls {
+            width: 100%;
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
         }
-        /* Сетка карточек */
+        .input-group { margin-bottom: 15px; }
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background: var(--bg-color);
+            border: 1px solid #3a3a45;
+            color: white;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus { border-color: var(--accent); }
+
+        .start-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        .start-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+        /* Игровое поле */
+        .game-area { width: 100%; display: none; flex-direction: column; align-items: center; }
+        
+        .stats-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            background: var(--panel-bg);
+            padding: 12px 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .stat-item span { color: var(--gold); }
+
         .grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-        .card {
-            border-radius: 15px;
-            padding: 20px 15px;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-            min-height: 140px;
-            background-size: cover;
-            background-position: center;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            cursor: pointer;
-        }
-        .card::after {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
-            z-index: 1;
-        }
-        .card span {
-            position: relative;
-            z-index: 2;
-            font-weight: bold;
-            font-size: 16px;
-            text-shadow: 1px 1px 2px black;
-        }
-        
-        /* Фоны для карточек (используем градиенты, чтобы не искать картинки) */
-        .card-crash { background: linear-gradient(135deg, #4b79a1, #283e51); } /* Синий */
-        .card-mines { background: linear-gradient(135deg, #8e44ad, #c0392b); } /* Красно-фиолетовый */
-        .card-tasks { background: linear-gradient(135deg, #f39c12, #d35400); } /* Оранжевый */
-        .card-arena { background: linear-gradient(135deg, #16a085, #2c3e50); } /* Зеленоватый */
-        .card-roulette { background: linear-gradient(135deg, #9b59b6, #2980b9); } /* Фиолетово-синий */
-        .card-miner { background: linear-gradient(135deg, #7f8c8d, #2c3e50); } /* Серый */
-        
-        /* Нижнее меню */
-        .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
             width: 100%;
-            background: #2a2a35;
+            aspect-ratio: 1 / 1;
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            background: var(--cell-bg);
+            border-radius: 12px;
             display: flex;
-            justify-content: space-around;
-            padding: 15px 0;
-            border-top-left-radius: 20px;
-            border-top-right-radius: 20px;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 0 #15151c; /* 3D эффект */
+            position: relative;
         }
-        .nav-item {
+        .cell:active { box-shadow: 0 1px 0 #15151c; transform: translateY(2px); }
+        .cell.opened { 
+            background: #1e3a5f; 
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5); 
+            cursor: default; 
+            transform: translateY(3px);
+        }
+        .cell.mine { background: var(--danger); box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); }
+        .cell.star { background: var(--success); box-shadow: 0 0 15px rgba(34, 197, 94, 0.5); }
+
+        /* Кнопка Забрать */
+        .cashout-btn {
+            width: 100%;
+            padding: 16px;
+            background: #3a3a45;
             color: #888;
-            font-size: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: not-allowed;
+            transition: all 0.3s;
+            display: none;
+        }
+        .cashout-btn.active {
+            background: var(--success);
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.4);
+        }
+        .cashout-btn.active:active { transform: scale(0.98); }
+
+        .message {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
             text-align: center;
+            min-height: 24px;
         }
-        .nav-item.active {
-            color: #fff;
-        }
+        .msg-win { color: var(--success); }
+        .msg-lose { color: var(--danger); }
+
+        /* Анимация появления */
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .cell { animation: popIn 0.2s ease-out forwards; }
     </style>
 </head>
 <body>
 
-    <!-- Шапка -->
     <div class="header">
-        <div style="font-weight: bold; font-size: 18px;">Главная</div>
-        <div class="balance-box">
-            <span>⭐</span> <span id="balance">0</span>
-        </div>
+        <div class="title">Мины</div>
+        <div class="balance-box">⭐ <span id="main-balance">1000</span></div>
     </div>
 
-    <!-- Сетка игр -->
-    <div class="grid">
-        <div class="card card-crash" onclick="playGame('Краш')">
-            <span>Краш</span>
+    <!-- Экран настроек -->
+    <div class="controls" id="setup-screen">
+        <div class="input-group">
+            <label>Ставка (монет)</label>
+            <input type="number" id="bet-input" value="10" min="1">
         </div>
-        <div class="card card-mines" onclick="playGame('Мины')">
-            <span>Мины</span>
+        <div class="input-group">
+            <label>Количество мин (1-24)</label>
+            <input type="number" id="mines-input" value="3" min="1" max="24">
         </div>
-        <div class="card card-tasks" onclick="playGame('Задания')">
-            <span>Задания</span>
-        </div>
-        <div class="card card-arena" onclick="playGame('Арена')">
-            <span>Арена</span>
-        </div>
-        <div class="card card-roulette" onclick="playGame('Розыгрыши')" style="grid-column: span 2;">
-            <span>Розыгрыши</span>
-        </div>
-        <div class="card card-miner" onclick="playGame('Кирка')">
-            <span>Кирка</span>
-        </div>
-        <div class="card card-arena" onclick="playGame('Апгрейд')">
-            <span>Апгрейд</span>
-        </div>
+        <button class="start-btn" onclick="startGame()">Начать игру</button>
     </div>
 
-    <!-- Нижнее меню -->
-    <div class="bottom-nav">
-        <div class="nav-item active">🏠<br>Главная</div>
-        <div class="nav-item">📋<br>Задания</div>
-        <div class="nav-item">👥<br>Друзья</div>
+    <!-- Экран игры -->
+    <div class="game-area" id="game-screen">
+        <div class="stats-bar">
+            <div class="stat-item">Мин: <span id="stat-mines">3</span></div>
+            <div class="stat-item">Выигрыш: <span id="stat-win">0 ⭐</span></div>
+            <div class="stat-item">Кф: <span id="stat-mult">1.00x</span></div>
+        </div>
+        
+        <div class="message" id="message"></div>
+        <div class="grid" id="grid"></div>
+        <button class="cashout-btn" id="cashout-btn" onclick="cashout()">Забрать 0 ⭐</button>
     </div>
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.expand();
+        tg.expand(); // Разворачиваем на весь экран
 
-        // Получаем данные пользователя
-        const user = tg.initDataUnsafe?.user;
+        // --- БАЗОВАЯ ЛОГИКА И ХРАНЕНИЕ ---
+        // Загружаем баланс из памяти телефона, если нет - ставим 1000
+        let balance = parseInt(localStorage.getItem('gifts_balance')) || 1000;
         
-        // Тут мы потом будем загружать баланс с сервера.
-        // А пока просто ставим рандомное число для красоты.
-        document.getElementById('balance').innerText = "1250";
+        function updateBalanceUI() {
+            localStorage.setItem('gifts_balance', balance); // Сохраняем
+            document.getElementById('main-balance').innerText = balance;
+        }
+        updateBalanceUI();
 
-        // Функция при клике на игру
-        function playGame(gameName) {
-            tg.showAlert("Вы нажали на: " + gameName + "\n\nВ полноценной версии здесь откроется игра!");
+        // --- ЛОГИКА ИГРЫ ---
+        let isGameActive = false;
+        let currentBet = 0;
+        let minesCount = 0;
+        let minesPositions = [];
+        let revealedCount = 0;
+        const totalCells = 25;
+        let currentMultiplier = 1.0;
+
+        const gridEl = document.getElementById('grid');
+        const messageEl = document.getElementById('message');
+        const cashoutBtn = document.getElementById('cashout-btn');
+
+        function startGame() {
+            const betInput = parseInt(document.getElementById('bet-input').value);
+            const minesInput = parseInt(document.getElementById('mines-input').value);
+
+            // Валидация
+            if (betInput > balance) return tg.showAlert("Недостаточно монет!");
+            if (betInput <= 0) return tg.showAlert("Ставка должна быть больше 0!");
+            if (minesInput < 1 || minesInput > 24) return tg.showAlert("Выберите от 1 до 24 мин!");
+
+            // Списание средств
+            currentBet = betInput;
+            minesCount = minesInput;
+            balance -= currentBet;
+            updateBalanceUI();
+
+            // Сброс интерфейса
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+            cashoutBtn.style.display = 'block';
+            
+            cashoutBtn.classList.remove('active');
+            cashoutBtn.disabled = true;
+            cashoutBtn.innerText = "Забрать 0 ⭐";
+            
+            document.getElementById('stat-mines').innerText = minesCount;
+            document.getElementById('stat-win').innerText = "0 ⭐";
+            document.getElementById('stat-mult').innerText = "1.00x";
+            messageEl.innerText = "";
+            
+            // Настройка игры
+            isGameActive = true;
+            revealedCount = 0;
+            currentMultiplier = 1.0;
+            minesPositions = [];
+            gridEl.innerHTML = "";
+
+            // Генерация мин
+            while (minesPositions.length < minesCount) {
+                let r = Math.floor(Math.random() * totalCells);
+                if (!minesPositions.includes(r)) minesPositions.push(r);
+            }
+
+            // Создание клеток
+            for (let i = 0; i < totalCells; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.index = i;
+                // Задержка анимации для красоты
+                cell.style.animationDelay = (i * 0.01) + 's'; 
+                cell.onclick = () => handleCellClick(cell, i);
+                gridEl.appendChild(cell);
+            }
+        }
+
+        function handleCellClick(cell, index) {
+            if (!isGameActive || cell.classList.contains('opened')) return;
+
+            // Виброотклик (если поддерживается)
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
+            cell.classList.add('opened');
+
+            if (minesPositions.includes(index)) {
+                // Попал на мину
+                cell.classList.add('mine');
+                cell.innerText = '💣';
+                gameOver();
+            } else {
+                // Нашел звезду
+                cell.classList.add('star');
+                cell.innerText = '⭐';
+                revealedCount++;
+                
+                // Честная математика (упрощенная формула Hypergeometric distribution)
+                // Для реального казино формула сложнее, но для MVP сойдет
+                let safeCells = totalCells - minesCount;
+                currentMultiplier = 1 + (revealedCount * (minesCount / (safeCells - revealedCount + 1)));
+                
+                let potentialWin = Math.floor(currentBet * currentMultiplier);
+                
+                messageEl.innerText = "Отлично! Продолжай или забирай.";
+                messageEl.className = "message msg-win";
+
+                document.getElementById('stat-win').innerText = potentialWin + " ⭐";
+                document.getElementById('stat-mult').innerText = currentMultiplier.toFixed(2) + "x";
+
+                // Активация кнопки
+                cashoutBtn.disabled = false;
+                cashoutBtn.classList.add('active');
+                cashoutBtn.innerText = "Забрать " + potentialWin + " ⭐";
+
+                // Авто-победа
+                if (revealedCount === totalCells - minesCount) cashout();
+            }
+        }
+
+        function cashout() {
+            if (!isGameActive || revealedCount === 0) return;
+            isGameActive = false;
+            
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+            const winAmount = Math.floor(currentBet * currentMultiplier);
+            balance += winAmount;
+            updateBalanceUI();
+            
+            messageEl.innerText = "Вы забрали " + winAmount + " ⭐!";
+            messageEl.className = "message msg-win";
+
+            // Показываем мины
+            document.querySelectorAll('.cell').forEach((cell, index) => {
+                if (minesPositions.includes(index) && !cell.classList.contains('opened')) {
+                    cell.classList.add('opened');
+                    cell.innerText = '💣';
+                    cell.style.opacity = '0.5';
+                }
+            });
+
+            finishGame();
+        }
+
+        function gameOver() {
+            isGameActive = false;
+            
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+
+            // Показываем все мины
+            document.querySelectorAll('.cell').forEach((cell, index) => {
+                if (minesPositions.includes(index) && !cell.classList.contains('opened')) {
+                    cell.classList.add('opened', 'mine');
+                    cell.innerText = '💣';
+                }
+            });
+
+            messageEl.innerText = "Бум! Вы подорвались.";
+            messageEl.className = "message msg-lose";
+
+            finishGame();
+        }
+
+        function finishGame() {
+            cashoutBtn.classList.remove('active');
+            cashoutBtn.disabled = true;
+            
+            // Возврат к экрану настроек через 3 секунды
+            setTimeout(() => {
+                document.getElementById('game-screen').style.display = 'none';
+                document.getElementById('setup-screen').style.display = 'block';
+            }, 3000);
         }
     </script>
 </body>
